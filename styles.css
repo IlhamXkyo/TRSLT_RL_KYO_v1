@@ -338,7 +338,7 @@ body.theme-modern .subtitle-card.active-card {
   align-items: center;
   gap: 4px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--badge-bg);
   color: var(--badge-text);
   font-weight: 700;
@@ -639,6 +639,11 @@ body.theme-modern .subtitle-card.active-card {
 
 .tip-text {
   color: #94a3b8;
+}
+
+@keyframes slideInDrawer {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .hidden {

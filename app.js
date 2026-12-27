@@ -270,21 +270,36 @@ document.addEventListener('DOMContentLoaded', () => {
       standby.remove();
     }
 
-    // Buat kartu subtitle baru
+    // Buat kartu subtitle baru dengan textContent agar bebas XSS
     const card = document.createElement('div');
     card.className = 'subtitle-card active-card';
-    
-    card.innerHTML = `
-      <div class="card-meta">
-        <span class="speaker-tag">
-          <span class="speaker-icon">🔊</span> ${data.speaker || 'Game Audio'}
-        </span>
-        <span class="time-tag">Baru Saja</span>
-      </div>
-      <div class="original-text">"${data.original}"</div>
-      <div class="translated-text">"${data.translated}"</div>
-      <div class="hud-accent-line"></div>
-    `;
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    const speakerTag = document.createElement('span');
+    speakerTag.className = 'speaker-tag';
+    speakerTag.textContent = data.speaker || 'Game Audio';
+    const timeTag = document.createElement('span');
+    timeTag.className = 'time-tag';
+    timeTag.textContent = 'Baru Saja';
+    meta.appendChild(speakerTag);
+    meta.appendChild(timeTag);
+
+    const origEl = document.createElement('div');
+    origEl.className = 'original-text';
+    origEl.textContent = `"${data.original}"`;
+
+    const transEl = document.createElement('div');
+    transEl.className = 'translated-text';
+    transEl.textContent = `"${data.translated}"`;
+
+    const accent = document.createElement('div');
+    accent.className = 'hud-accent-line';
+
+    card.appendChild(meta);
+    card.appendChild(origEl);
+    card.appendChild(transEl);
+    card.appendChild(accent);
     
     // Turunkan status kartu lama
     const existingCards = subtitlesFeed.querySelectorAll('.subtitle-card');

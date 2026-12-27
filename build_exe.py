@@ -22,8 +22,11 @@ def build():
     dist_dir = os.path.join(project_dir, "dist")
     build_dir = os.path.join(project_dir, "build")
 
+    venv_pyinstaller = os.path.join(project_dir, ".venv", "Scripts", "pyinstaller.exe")
+    pyinstaller_bin = venv_pyinstaller if os.path.exists(venv_pyinstaller) else "pyinstaller"
+
     pyinstaller_cmd = [
-        os.path.join(project_dir, ".venv", "Scripts", "pyinstaller.exe"),
+        pyinstaller_bin,
         "--noconfirm",
         "--onedir",                       # Mode onedir jauh lebih cepat dibuka tanpa lag ekstrak
         "--windowed",                     # Tanpa konsol hitam (murni floating window)

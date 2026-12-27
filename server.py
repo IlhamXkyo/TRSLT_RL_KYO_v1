@@ -25,7 +25,9 @@ if getattr(sys, 'frozen', False):
 else:
     WEB_DIR = os.path.dirname(os.path.abspath(__file__))
 
-PORT = 8765
+PORT = int(os.environ.get("SERVER_PORT", "8765"))
+HOST = os.environ.get("SERVER_HOST", "127.0.0.1")
+ALLOWED_STATIC_FILES = {"/": "/index.html", "/index.html": "/index.html", "/styles.css": "/styles.css", "/app.js": "/app.js"}
 client_queues = []
 client_lock = threading.Lock()
 audio_capture = None
@@ -34,8 +36,16 @@ class OverlayServerHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
 
+    def _is_local_origin(self):
+        origin = self.headers.get("Origin", "")
+        return origin in ("", f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}")
+
     def do_POST(self):
         if self.path == "/api/config":
+            if not self._is_local_origin():
+                self.send_response(403)
+                self.end_headers()
+                return
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
                 post_data = self.rfile.read(content_length)
@@ -56,7 +66,9 @@ class OverlayServerHandler(SimpleHTTPRequestHandler):
                 
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                origin = self.headers.get("Origin")
+                if origin in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
+                    self.send_header("Access-Control-Allow-Origin", origin)
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "ok"}).encode("utf-8"))
             except Exception as e:
@@ -65,7 +77,8 @@ class OverlayServerHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(str(e).encode("utf-8"))
             return
             
-        super().do_POST()
+        self.send_response(404)
+        self.end_headers()
 
     def do_GET(self):
         if self.path == "/events":
@@ -74,7 +87,9 @@ class OverlayServerHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache, no-transform")
             self.send_header("Connection", "keep-alive")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            origin = self.headers.get("Origin")
+            if origin in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
+                self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("X-Accel-Buffering", "no")
             self.end_headers()
 
@@ -114,6 +129,12 @@ class OverlayServerHandler(SimpleHTTPRequestHandler):
                 print(f"[SSE CLIENT DISCONNECTED] Klien terputus. Sisa klien aktif: {len(client_queues)}")
             return
 
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path not in ALLOWED_STATIC_FILES:
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.path = ALLOWED_STATIC_FILES[clean_path]
         super().do_GET()
 
 def broadcast_subtitle(speaker, original_text, translated_text):
@@ -173,14 +194,13 @@ def start_server():
     if not audio_started:
         print("[WARNING] Tidak dapat menyadap audio loopback secara otomatis.")
 
-    # 2. Gunakan ThreadingHTTPServer agar tiap koneksi browser punya worker thread mandiri
-    server_address = ("", PORT)
+    server_address = (HOST, PORT)
     httpd = ThreadingHTTPServer(server_address, OverlayServerHandler)
     httpd.daemon_threads = True
     
     print("=" * 65)
-    print(f"🎮 REAL-TIME GAME VOICE TRANSLATOR (WASAPI ACTIVE)")
-    print(f"🌐 Buka Overlay di: http://localhost:{PORT}/index.html")
+    print("REAL-TIME GAME VOICE TRANSLATOR (WASAPI ACTIVE)")
+    print(f"Buka Overlay di: http://{HOST}:{PORT}/index.html")
     print("=" * 65)
 
     try:

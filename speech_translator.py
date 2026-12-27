@@ -15,6 +15,19 @@ from deep_translator import GoogleTranslator, MyMemoryTranslator
 # Atur default timeout socket global agar tidak pernah menggantung (hang) 21 detik di Windows
 socket.setdefaulttimeout(5.0)
 
+STT_LANG_MAP = {
+    "auto": "en-US",
+    "en": "en-US",
+    "ja": "ja-JP",
+    "jp": "ja-JP",
+    "ko": "ko-KR",
+    "kr": "ko-KR",
+    "ru": "ru-RU",
+    "zh": "zh-CN",
+    "id": "id-ID",
+}
+
+
 class SpeechTranslator:
     def __init__(self, source_lang="auto", target_lang="id"):
         self.source_lang = source_lang
@@ -140,7 +153,7 @@ class SpeechTranslator:
             # 3. Speech-to-Text via HTTPS Endpoint (Mencegah blokir/timeout WinError 10060 dari ISP)
             original_text = ""
             try:
-                lang_code = "en-US" if src_lang in ["auto", "en"] else src_lang
+                lang_code = STT_LANG_MAP.get(src_lang.lower(), src_lang)
                 try:
                     original_text = self.recognizer.recognize_google(
                         audio_data, 
@@ -169,7 +182,8 @@ class SpeechTranslator:
             print(f"[WASAPI TERDENGAR] \"{original_text}\"")
 
             # 4. Terjemahkan ke Bahasa Target
-            translated_text = self.translate(original_text, src="auto", dest=dest_lang)
+            translate_src = "auto" if src_lang in ("auto", "") else src_lang
+            translated_text = self.translate(original_text, src=translate_src, dest=dest_lang)
             print(f"[HASIL TERJEMAHAN] \"{translated_text}\"")
 
             return {
